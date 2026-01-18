@@ -1,0 +1,23 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Home page";
+}
+
+<div class="text-center">
+    <h1 class="display-4">Welcome</h1>
+    <a class="btn btn-primary" href="/PokemonBattle">Go to Battle</a>
+
+</div>
+
+
+@* @foreach (var p in Model.Pokemons)
+{
+    <div>
+        <h3>@p.Name (ID: @p.Id)</h3>
+        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/@(p.Id).png"
+             width="120" />
+
+        <p>Attack: @p.Attack | Defense: @p.Defense | Speed: @p.Speed | HP: @p.Hp</p>
+    </div>
+} *@

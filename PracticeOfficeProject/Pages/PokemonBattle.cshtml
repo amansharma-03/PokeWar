@@ -1,0 +1,633 @@
+﻿@page
+@model PracticeOfficeProject.Pages.PokemonBattleModel
+@{
+    ViewData["Title"] = "Pokemon Battle";
+    Layout = null;
+}
+
+<style>
+    /* ---- VARIABLES & RESET ---- */
+    :root {
+        --bg-deep: #0f172a;
+        --glass: rgba(255, 255, 255, 0.05);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --glass-highlight: rgba(255, 255, 255, 0.2);
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --accent: #6366f1;
+        --accent-glow: #818cf8;
+        --win-color: #10b981;
+        --lose-color: #ef4444;
+        --font-stack: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+        box-sizing: border-box;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background: linear-gradient(-45deg, #020024, #090979, #1c1c3c, #00d4ff);
+        background-size: 400% 400%;
+        animation: aurora 15s ease infinite;
+        color: var(--text-main);
+        font-family: var(--font-stack);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        overflow-x: hidden;
+    }
+
+    @@keyframes aurora {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+
+    /* ---- LAYOUT ---- */
+    .container-custom {
+        width: 100%;
+        max-width: 1100px;
+        padding: 20px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .page-title {
+        font-size: 3.5rem;
+        font-weight: 900;
+        text-align: center;
+        margin: 30px 0;
+        text-transform: uppercase;
+        letter-spacing: -2px;
+        background: linear-gradient(to right, #fff, #a5f3fc);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 0 15px rgba(165, 243, 252, 0.3));
+        animation: slideDown 0.8s ease-out;
+    }
+
+    .battle-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+        perspective: 1000px;
+    }
+
+    @@media (max-width: 768px) {
+        .battle-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+        }
+    }
+
+    /* ---- CARDS ---- */
+    .poke-card {
+        background: var(--glass);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 30px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        animation: fadeInCard 0.8s ease-out backwards;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+
+        .poke-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: var(--glass-highlight);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.5), 0 0 30px rgba(255,255,255,0.1);
+        }
+
+    /* ---- INFO BUTTON ---- */
+    .info-btn {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.1);
+        border: 1px solid rgba(255,255,255,0.2);
+        color: #fff;
+        font-family: 'Times New Roman', serif;
+        font-style: italic;
+        font-weight: 900;
+        font-size: 1.1rem;
+        cursor: pointer;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .info-btn:hover {
+            background: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+    /* ---- MODAL ---- */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.8);
+        backdrop-filter: blur(5px);
+        z-index: 2000;
+        display: none;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .modal-content {
+        background: #1e293b;
+        border: 1px solid var(--glass-highlight);
+        padding: 40px;
+        border-radius: 24px;
+        text-align: center;
+        width: 90%;
+        max-width: 400px;
+        box-shadow: 0 0 50px rgba(99, 102, 241, 0.3);
+        animation: slideUp 0.3s ease-out;
+    }
+
+    .modal-title {
+        font-size: 2rem;
+        margin: 0 0 10px 0;
+    }
+
+    .type-badge {
+        display: inline-block;
+        padding: 8px 25px;
+        background: var(--accent);
+        color: white;
+        border-radius: 50px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        margin-bottom: 20px;
+        box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+        min-width: 100px; /* Keep shape while loading */
+    }
+
+    .btn-close-modal {
+        background: transparent;
+        border: 1px solid var(--text-muted);
+        color: var(--text-muted);
+        padding: 8px 20px;
+        border-radius: 20px;
+        cursor: pointer;
+        margin-top: 15px;
+    }
+
+        .btn-close-modal:hover {
+            background: #fff;
+            color: #000;
+        }
+
+    /* ---- IMAGES & TEXT ---- */
+    .poke-img-wrapper {
+        height: 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+    }
+
+    .poke-img {
+        width: 160px;
+        filter: drop-shadow(0 10px 15px rgba(0,0,0,0.6));
+        animation: float 3s ease-in-out infinite;
+    }
+
+    .poke-name {
+        font-size: 1.8rem;
+        font-weight: 800;
+        margin: 0;
+        letter-spacing: 1px;
+        text-transform: capitalize;
+    }
+
+    /* ---- STATS ---- */
+    .stat-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+    .stat-label {
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 1px;
+    }
+
+    .stat-val {
+        font-family: 'Courier New', monospace;
+        font-weight: 700;
+        color: #fff;
+    }
+
+    .blur-text {
+        filter: blur(6px);
+        opacity: 0.7;
+        user-select: none;
+    }
+
+    /* ---- CONTROLS ---- */
+    .control-panel {
+        margin-top: 40px;
+        background: rgba(0,0,0,0.4);
+        border-radius: 24px;
+        padding: 30px;
+        text-align: center;
+        border: 1px solid var(--glass-border);
+        animation: slideUp 0.8s ease-out 0.5s backwards;
+    }
+
+    .status-text {
+        font-size: 1.5rem;
+        margin-bottom: 10px;
+        font-weight: 700;
+    }
+
+    .streak-badge {
+        display: inline-block;
+        background: rgba(255,255,255,0.1);
+        padding: 5px 15px;
+        border-radius: 50px;
+        font-size: 0.9rem;
+        margin-bottom: 25px;
+        color: #a5f3fc;
+    }
+
+    .btn-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 15px;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .btn-action {
+        background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0));
+        border: 1px solid var(--glass-border);
+        color: white;
+        padding: 15px;
+        border-radius: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        font-size: 1rem;
+        text-transform: uppercase;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .btn-action:hover {
+            background: var(--accent);
+            border-color: var(--accent-glow);
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+    .btn-start {
+        background: var(--accent);
+        padding: 18px 50px;
+        font-size: 1.2rem;
+        border-radius: 50px;
+        border: none;
+        color: white;
+        box-shadow: 0 0 30px rgba(99, 102, 241, 0.4);
+        cursor: pointer;
+    }
+
+        .btn-start:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 50px rgba(99, 102, 241, 0.6);
+        }
+
+    .btn-danger {
+        background: var(--lose-color);
+        box-shadow: 0 0 30px rgba(239, 68, 68, 0.4);
+    }
+
+    /* ---- LOADER & ANIMATIONS ---- */
+    .loader-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.85);
+        backdrop-filter: blur(8px);
+        z-index: 999;
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .pokeball {
+        width: 80px;
+        height: 80px;
+        border: 4px solid #fff;
+        border-radius: 50%;
+        background: linear-gradient(to bottom, #ef4444 48%, #fff 48%, #fff 52%, #fff 52%);
+        position: relative;
+        animation: shake 1.2s cubic-bezier(.36,.07,.19,.97) infinite;
+        box-shadow: 0 0 50px rgba(239, 68, 68, 0.5);
+    }
+
+        .pokeball::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 24px;
+            background: #fff;
+            border-radius: 50%;
+            border: 3px solid #000;
+            z-index: 2;
+        }
+
+    .loader-text {
+        margin-top: 30px;
+        font-size: 1.5rem;
+        letter-spacing: 5px;
+        font-weight: 800;
+        animation: pulseText 1s infinite;
+    }
+
+    @@keyframes slideDown {
+        from {
+            transform: translateY(-50px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    @@keyframes slideUp {
+        from {
+            transform: translateY(50px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    @@keyframes fadeInCard {
+        from {
+            transform: scale(0.9);
+            opacity: 0;
+        }
+
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+
+    @@keyframes pulseText {
+        0% {
+            opacity: 0.5;
+        }
+
+        100% {
+            opacity: 1;
+        }
+    }
+
+    @@keyframes float {
+        0%, 100% {
+            transform: translateY(0);
+        }
+
+        50% {
+            transform: translateY(-15px);
+        }
+    }
+
+    @@keyframes shake {
+        0% {
+            transform: translate(0, 0) rotate(0);
+        }
+
+        20% {
+            transform: translate(-5px, 0) rotate(-10deg);
+        }
+
+        40% {
+            transform: translate(5px, 0) rotate(10deg);
+        }
+
+        60% {
+            transform: translate(-5px, 0) rotate(-10deg);
+        }
+
+        80% {
+            transform: translate(5px, 0) rotate(10deg);
+        }
+
+        100% {
+            transform: translate(0, 0) rotate(0);
+        }
+    }
+
+    .card-winner {
+        border: 2px solid var(--win-color);
+        box-shadow: 0 0 40px var(--win-color);
+    }
+
+    .card-loser {
+        opacity: 0.6;
+        filter: grayscale(0.8);
+    }
+</style>
+
+<div id="battleLoader" class="loader-overlay">
+    <div class="pokeball"></div>
+    <div class="loader-text">BATTLING...</div>
+</div>
+
+<div id="infoModal" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal-content">
+        <h2 id="modalName" class="modal-title">Pokemon</h2>
+
+        <div id="modalType" class="type-badge">LOADING...</div>
+
+        <p style="color: var(--text-muted);">
+            Type effectiveness can significantly impact battle outcomes.
+            Choose your attributes wisely!
+        </p>
+        <button class="btn-close-modal" onclick="closeModal(event)">Close Data</button>
+    </div>
+</div>
+
+<div class="container-custom">
+    <h1 class="page-title">Pokemon Battle Arena</h1>
+
+    @if (Model.UserPokemon == null)
+    {
+        <div style="text-align: center; margin-top: 100px; animation: fadeInCard 1s ease;">
+            <p style="font-size: 1.2rem; color: var(--text-muted); margin-bottom: 30px;">Initialize your deck to begin the simulation.</p>
+            <form method="post">
+                <button class="btn-action btn-start" asp-page-handler="Start">INITIALIZE BATTLE</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <div class="battle-grid">
+            <div class="poke-card @(GetResultClass(true))">
+                <button type="button" class="info-btn" onclick="openModal(@Model.UserPokemon.Id, '@Model.UserPokemon.Name')">i</button>
+
+                <div class="poke-img-wrapper">
+                    <img class="poke-img" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/@(Model.UserPokemon.Id).png" />
+                </div>
+                <h3 class="poke-name">@Model.UserPokemon.Name</h3>
+                <div style="height: 4px; background: var(--win-color); width: 40px; margin: 15px auto; border-radius: 2px;"></div>
+
+                <div class="stats-container">
+                    <div class="stat-row"><span class="stat-label">HP</span><span class="stat-val @(Model.IsGameOver ? "" : "blur-text")">@Model.UserPokemon.Hp</span></div>
+                    <div class="stat-row"><span class="stat-label">Attack</span><span class="stat-val @(Model.IsGameOver ? "" : "blur-text")">@Model.UserPokemon.Attack</span></div>
+                    <div class="stat-row"><span class="stat-label">Defense</span><span class="stat-val @(Model.IsGameOver ? "" : "blur-text")">@Model.UserPokemon.Defense</span></div>
+                    <div class="stat-row"><span class="stat-label">Speed</span><span class="stat-val @(Model.IsGameOver ? "" : "blur-text")">@Model.UserPokemon.Speed</span></div>
+                </div>
+            </div>
+
+            <div class="poke-card @(GetResultClass(false))">
+                <button type="button" class="info-btn" onclick="openModal(@Model.ComputerPokemon.Id, '@Model.ComputerPokemon.Name')">i</button>
+
+                <div class="poke-img-wrapper">
+                    <img class="poke-img" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/@(Model.ComputerPokemon.Id).png" />
+                </div>
+                <h3 class="poke-name">@Model.ComputerPokemon.Name</h3>
+                <div style="height: 4px; background: var(--lose-color); width: 40px; margin: 15px auto; border-radius: 2px;"></div>
+
+                <div class="stats-container">
+                    <div class="stat-row"><span class="stat-label">HP</span><span class="stat-val @(Model.IsGameOver ? "" : "blur-text")">@Model.ComputerPokemon.Hp</span></div>
+                    <div class="stat-row"><span class="stat-label">Attack</span><span class="stat-val @(Model.IsGameOver ? "" : "blur-text")">@Model.ComputerPokemon.Attack</span></div>
+                    <div class="stat-row"><span class="stat-label">Defense</span><span class="stat-val @(Model.IsGameOver ? "" : "blur-text")">@Model.ComputerPokemon.Defense</span></div>
+                    <div class="stat-row"><span class="stat-label">Speed</span><span class="stat-val @(Model.IsGameOver ? "" : "blur-text")">@Model.ComputerPokemon.Speed</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <span class="streak-badge">WIN STREAK: @Model.UserScore</span>
+
+            @if (!string.IsNullOrEmpty(Model.Result))
+            {
+                <div style="margin-bottom: 25px;">
+                    <div class="status-text" style="color: @(Model.IsGameOver ? "#ef4444" : "#10b981")">@Model.Result.ToUpper()</div>
+                    <div style="color: var(--text-muted); font-size: 1rem;">@Model.ResultDetail</div>
+                </div>
+            }
+
+            @if (Model.IsGameOver)
+            {
+                <form method="post">
+                    <button class="btn-action btn-danger" style="width: 100%; max-width: 300px;" asp-page-handler="Start">Play Again?</button>
+                </form>
+            }
+            else
+            {
+                <h4 style="margin-bottom: 20px; font-weight: 300;">SELECT ATTRIBUTE</h4>
+                <form method="post" onsubmit="showLoader()">
+                    <div class="btn-grid">
+                        <button class="btn-action" asp-page-handler="Choose" name="stat" value="Attack">Attack</button>
+                        <button class="btn-action" asp-page-handler="Choose" name="stat" value="Defense">Defense</button>
+                        <button class="btn-action" asp-page-handler="Choose" name="stat" value="Speed">Speed</button>
+                        <button class="btn-action" asp-page-handler="Choose" name="stat" value="Hp">Hp</button>
+                    </div>
+                </form>
+            }
+        </div>
+    }
+</div>
+
+<script>
+    function showLoader() {
+        document.getElementById('battleLoader').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    // UPDATED: Now accepts ID to fetch real data
+    async function openModal(id, name) {
+        document.getElementById('modalName').innerText = name;
+
+        const typeEl = document.getElementById('modalType');
+        typeEl.innerText = "SCANNING...";
+        typeEl.style.background = "#64748b"; // Grey loading state
+
+        document.getElementById('infoModal').style.display = 'flex';
+
+        try {
+            // Fetch correct data from PokeAPI
+            const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+            if (!response.ok) throw new Error("Not found");
+
+            const data = await response.json();
+
+            // Format types (e.g. "Fire / Flying")
+            const types = data.types.map(t => t.type.name).join(' / ');
+
+            typeEl.innerText = types.toUpperCase();
+            typeEl.style.background = "var(--accent)";
+
+        } catch (error) {
+            typeEl.innerText = "UNKNOWN";
+            console.error(error);
+        }
+    }
+
+    function closeModal(e) {
+        if(e.target.id === 'infoModal' || e.target.classList.contains('btn-close-modal')){
+             document.getElementById('infoModal').style.display = 'none';
+        }
+    }
+</script>
+
+@functions {
+    public string GetResultClass(bool isUser)
+    {
+        if (!Model.IsGameOver && string.IsNullOrEmpty(Model.Result)) return "";
+        if (!Model.IsGameOver && isUser) return "card-winner";
+        if (Model.IsGameOver) return isUser ? "card-loser" : "card-winner";
+        return "";
+    }
+}
