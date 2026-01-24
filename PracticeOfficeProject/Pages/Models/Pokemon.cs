@@ -16,4 +16,5 @@ public class Pokemon
     public int Speed { get; set; }
     public int Hp { get; set; }
     public string ImageUrl { get; set; }
+    public string Type { get; set; }
 }

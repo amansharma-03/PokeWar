@@ -16,9 +16,20 @@ public class IndexModel : PageModel
 
     public void OnGet()
     {
-        Pokemons = _context.Pokemons.ToList();
-        HttpContext.Session.SetString("test", "hello");
-        var value = HttpContext.Session.GetString("test");
+        Pokemons = _context.Pokemons
+            .Select(p => new Pokemon
+            {
+                Id = p.Id,
+                Name = p.Name,
+                Type = p.Type,
+                Hp = p.Hp,
+                Attack = p.Attack,
+                Defense = p.Defense,
+                Speed = p.Speed,
+                ImageUrl =
+                    $"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/{p.Id}.png"
+            })
+            .ToList();
     }
 }
 

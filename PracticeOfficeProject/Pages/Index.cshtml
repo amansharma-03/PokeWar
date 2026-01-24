@@ -1,23 +1,442 @@
 ﻿@page
 @model IndexModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "Home page";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <a class="btn btn-primary" href="/PokemonBattle">Go to Battle</a>
+<style>
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(to bottom, #1a1a2e 0%, #16213e 100%);
+        color: white;
+        min-height: 100vh;
+    }
 
+    .navbar {
+        background: rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(10px);
+        padding: 1rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid rgba(255, 215, 0, 0.3);
+    }
+
+    .logo {
+        font-size: 1.8rem;
+        font-weight: bold;
+        background: linear-gradient(45deg, #ffd700, #ffed4e);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .nav-links {
+        display: flex;
+        gap: 2rem;
+    }
+
+    .nav-btn {
+        background: none;
+        border: 2px solid #ffd700;
+        color: #ffd700;
+        padding: 0.7rem 1.5rem;
+        border-radius: 25px;
+        cursor: pointer;
+        font-size: 1rem;
+        font-weight: 600;
+        transition: all 0.3s;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+        .nav-btn:hover {
+            background: #ffd700;
+            color: #1a1a2e;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .nav-btn.active {
+            background: #ffd700;
+            color: #1a1a2e;
+        }
+
+    .page-content {
+        display: none;
+        padding: 2rem;
+        animation: fadeIn 0.5s;
+    }
+
+        .page-content.active {
+            display: block;
+        }
+
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .home-hero {
+        text-align: center;
+        padding: 4rem 2rem;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+        .home-hero h1 {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+        }
+
+        .home-hero p {
+            font-size: 1.3rem;
+            color: #ccc;
+            margin-bottom: 2rem;
+        }
+
+    .battle-btn {
+        background: linear-gradient(45deg, #e74c3c, #c0392b);
+        border: none;
+        color: white;
+        padding: 1.2rem 3rem;
+        font-size: 1.3rem;
+        border-radius: 50px;
+        cursor: pointer;
+        font-weight: bold;
+        box-shadow: 0 10px 30px rgba(231, 76, 60, 0.4);
+        transition: all 0.3s;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+        .battle-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(231, 76, 60, 0.6);
+        }
+
+    .pokedex-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+        .pokedex-header h1 {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+    .pokedex-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 2rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .pokemon-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 1.5rem;
+        border: 2px solid rgba(255, 215, 0, 0.2);
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+
+        .pokemon-card:hover {
+            transform: translateY(-10px);
+            border-color: #ffd700;
+            box-shadow: 0 10px 40px rgba(255, 215, 0, 0.3);
+        }
+
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .pokemon-id {
+        background: rgba(255, 215, 0, 0.2);
+        padding: 0.3rem 0.8rem;
+        border-radius: 15px;
+        font-size: 0.9rem;
+        font-weight: bold;
+        color: #ffd700;
+    }
+
+    .pokemon-type {
+        padding: 0.3rem 0.8rem;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        font-weight: bold;
+        text-transform: uppercase;
+    }
+
+    .type-fire {
+        background: linear-gradient(45deg, #f08030, #f8b030);
+    }
+
+    .type-water {
+        background: linear-gradient(45deg, #6890f0, #78a8f8);
+    }
+
+    .type-grass {
+        background: linear-gradient(45deg, #78c850, #a0d880);
+    }
+
+    .type-electric {
+        background: linear-gradient(45deg, #f8d030, #f0c020);
+    }
+
+    .type-psychic {
+        background: linear-gradient(45deg, #f85888, #f0a0b8);
+    }
+
+    .type-normal {
+        background: linear-gradient(45deg, #a8a878, #c0c0a8);
+    }
+
+    .type-fighting {
+        background: linear-gradient(45deg, #c03028, #d04838);
+    }
+
+    .type-flying {
+        background: linear-gradient(45deg, #a890f0, #b8a8f8);
+    }
+
+    .type-poison {
+        background: linear-gradient(45deg, #a040a0, #b058b0);
+    }
+
+    .type-ground {
+        background: linear-gradient(45deg, #e0c068, #e8d078);
+    }
+
+    .type-rock {
+        background: linear-gradient(45deg, #b8a038, #c8b048);
+    }
+
+    .type-bug {
+        background: linear-gradient(45deg, #a8b820, #b8c830);
+    }
+
+    .type-ghost {
+        background: linear-gradient(45deg, #705898, #8068a8);
+    }
+
+    .type-steel {
+        background: linear-gradient(45deg, #b8b8d0, #c8c8e0);
+    }
+
+    .type-dragon {
+        background: linear-gradient(45deg, #7038f8, #8050f8);
+    }
+
+    .type-dark {
+        background: linear-gradient(45deg, #705848, #806858);
+    }
+
+    .type-fairy {
+        background: linear-gradient(45deg, #ee99ac, #f8a8bc);
+    }
+
+    .type-ice {
+        background: linear-gradient(45deg, #98d8d8, #a8e8e8);
+    }
+
+    .pokemon-image-container {
+        background: radial-gradient(circle, rgba(255,255,255,0.1), transparent);
+        border-radius: 15px;
+        padding: 1rem;
+        text-align: center;
+        margin-bottom: 1rem;
+        min-height: 200px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .pokemon-image {
+        max-width: 180px;
+        max-height: 180px;
+        filter: drop-shadow(0 5px 15px rgba(0,0,0,0.3));
+    }
+
+    .pokemon-name {
+        font-size: 1.8rem;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 1rem;
+        color: #ffd700;
+        text-transform: capitalize;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.8rem;
+    }
+
+    .stat-item {
+        background: rgba(0, 0, 0, 0.3);
+        padding: 0.8rem;
+        border-radius: 10px;
+        border-left: 3px solid #ffd700;
+    }
+
+    .stat-label {
+        font-size: 0.85rem;
+        color: #aaa;
+        margin-bottom: 0.3rem;
+        text-transform: uppercase;
+        font-weight: 600;
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #fff;
+    }
+
+    .error {
+        text-align: center;
+        padding: 4rem;
+        font-size: 1.2rem;
+        color: #e74c3c;
+    }
+
+    @@media (max-width: 768px) {
+        .home-hero h1 {
+            font-size: 2.5rem;
+        }
+
+        .pokedex-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .nav-links {
+            gap: 1rem;
+        }
+
+        .nav-btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+    }
+</style>
+
+<div class="navbar">
+    <div class="logo">⚡ Pokemon Hub</div>
+    <div class="nav-links">
+        <button class="nav-btn active" onclick="showPage('home')">Home</button>
+        <button class="nav-btn" onclick="showPage('pokedex')">Pokedex</button>
+    </div>
 </div>
 
-
-@* @foreach (var p in Model.Pokemons)
-{
-    <div>
-        <h3>@p.Name (ID: @p.Id)</h3>
-        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/@(p.Id).png"
-             width="120" />
-
-        <p>Attack: @p.Attack | Defense: @p.Defense | Speed: @p.Speed | HP: @p.Hp</p>
+<div id="home-page" class="page-content active">
+    <div class="home-hero">
+        <h1>Welcome Trainer!</h1>
+        <p>Explore the world of Pokemon, battle fierce opponents, and become the ultimate champion</p>
+        <a href="/PokemonBattle" class="battle-btn">⚔️ Start Battle</a>
     </div>
-} *@
+</div>
+
+<div id="pokedex-page" class="page-content">
+    <div class="pokedex-header">
+        <h1>📖 Pokedex</h1>
+        <p>Discover all Pokemon and their stats</p>
+    </div>
+    <div id="pokemon-container" class="pokedex-grid"></div>
+</div>
+
+<script>
+    const pokemonData = @Html.Raw(JsonSerializer.Serialize(Model.Pokemons ?? new List<Pokemon>()));
+
+    function showPage(page) {
+        document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+
+        if (page === 'home') {
+            document.getElementById('home-page').classList.add('active');
+            document.querySelectorAll('.nav-btn')[0].classList.add('active');
+        } else if (page === 'pokedex') {
+            document.getElementById('pokedex-page').classList.add('active');
+            document.querySelectorAll('.nav-btn')[1].classList.add('active');
+            renderPokemon();
+        }
+    }
+
+    let pokemonRendered = false;
+
+    function renderPokemon() {
+        if (pokemonRendered) return;
+        pokemonRendered = true;
+
+        const container = document.getElementById('pokemon-container');
+
+        if (!pokemonData || pokemonData.length === 0) {
+            container.innerHTML = '<div class="error">No Pokemon found in the database</div>';
+            return;
+        }
+
+        container.innerHTML = pokemonData.map(p => createPokemonCard(p)).join('');
+    }
+
+    function createPokemonCard(pokemon) {
+        const typeClass = 'type-' + (pokemon.Type || pokemon.type || 'normal').toLowerCase();
+        const imageUrl = pokemon.ImageUrl || pokemon.imageUrl || `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${pokemon.Id || pokemon.id}.png`;
+
+        return `
+            <div class="pokemon-card">
+                <div class="card-header">
+                    <span class="pokemon-id">#${String(pokemon.Id).padStart(3, '0')}</span>
+                    <span class="pokemon-type ${typeClass}">${pokemon.Type || 'Normal'}</span>
+                </div>
+                <div class="pokemon-image-container" id="img-container-${pokemon.Id}">
+                    <img class="poke-img pokemon-image"
+                         src="${imageUrl}"
+                         alt="${pokemon.Name}"
+                         onload="this.style.opacity='1'"
+                         onerror="handleImageError(${pokemon.Id})">
+                </div>
+                <div class="pokemon-name">${pokemon.Name}</div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">❤️ HP</div>
+                        <div class="stat-value">${pokemon.Hp}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">⚔️ Attack</div>
+                        <div class="stat-value">${pokemon.Attack}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">🛡️ Defense</div>
+                        <div class="stat-value">${pokemon.Defense}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">⚡ Speed</div>
+                        <div class="stat-value">${pokemon.Speed}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function handleImageError(pokemonId) {
+        const container = document.getElementById(`img-container-${pokemonId}`);
+        if (container) {
+            container.innerHTML = '<div style="font-size: 4rem; color: rgba(255,215,0,0.3);">🎴</div>';
+        }
+    }
+</script>
