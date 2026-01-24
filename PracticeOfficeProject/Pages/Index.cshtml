@@ -333,6 +333,39 @@
             padding: 0.5rem 1rem;
             font-size: 0.9rem;
         }
+
+        .search-container {
+            margin-top: 1.5rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        transition: border 0.3s ease, box-shadow 0.3s ease;
+        }
+
+            #searchInput::placeholder {
+                color: black;
+            }
+
+            #searchInput:focus {
+                border-color: black;
+                box-shadow: 0 0 20px red;
+            }
+
+        .pokemon-card {
+            animation: popIn 0.25s ease;
+        }
+        @@keyframes popIn {
+            from
+
+    {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
     }
 </style>
 
@@ -357,6 +390,12 @@
         <h1>📖 Pokedex</h1>
         <p>Discover all Pokemon and their stats</p>
     </div>
+    <div class="search-container">
+        <input type="text"
+               id="searchInput"
+               placeholder="Search Pokémon by name..."
+               oninput="filterPokemon()" />
+    </div>
     <div id="pokemon-container" class="pokedex-grid"></div>
 </div>
 
@@ -377,20 +416,26 @@
         }
     }
 
-    let pokemonRendered = false;
-
-    function renderPokemon() {
-        if (pokemonRendered) return;
-        pokemonRendered = true;
-
+    function renderPokemon(filteredList = pokemonData) {
         const container = document.getElementById('pokemon-container');
 
-        if (!pokemonData || pokemonData.length === 0) {
-            container.innerHTML = '<div class="error">No Pokemon found in the database</div>';
+        if (!filteredList || filteredList.length === 0) {
+            container.innerHTML = '<div class="error">No Pokémon found</div>';
             return;
         }
 
-        container.innerHTML = pokemonData.map(p => createPokemonCard(p)).join('');
+        container.innerHTML = filteredList
+            .map(p => createPokemonCard(p))
+            .join('');
+    }
+    function filterPokemon() {
+        const query = document.getElementById('searchInput').value.toLowerCase().trim();
+
+        const filtered = pokemonData.filter(p =>
+            p.Name.toLowerCase().includes(query)
+        );
+
+        renderPokemon(filtered);
     }
 
     function createPokemonCard(pokemon) {
